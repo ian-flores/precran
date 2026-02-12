@@ -2,8 +2,8 @@
 
 [![Tests](https://github.com/ian-flores/precran/actions/workflows/test.yml/badge.svg)](https://github.com/ian-flores/precran/actions/workflows/test.yml)
 
-> **Warning**
-> This project is experimental. Rules may be incomplete, checks may have false positives, and the API may change without notice. Use it as a supplement to — not a replacement for — reading the [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html) yourself.
+> **Beta**
+> This project is in beta. Checks may have false positives and the API may change. Use it as a supplement to — not a replacement for — reading the [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html) yourself.
 
 **precran** catches the policy violations that `R CMD check` misses. It encodes 141 CRAN rules (compiled from a decade of mailing list rejections, 2015–2025) with verbatim rejection text, so you can fix issues before a human reviewer finds them.
 
