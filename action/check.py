@@ -1519,6 +1519,88 @@ LARGE_FILE_THRESHOLD = 500 * 1024
 
 # --- Check implementations ---
 
+# ---------------------------------------------------------------------------
+# Helpers for rules that must reason about what R CMD build ships
+# ---------------------------------------------------------------------------
+
+_ACRONYM_STOPWORDS = {"of", "and", "the", "for", "in", "on", "to", "a", "an",
+                      "with", "by", "at", "or"}
+
+
+def _acronym_explained(text: str, acronym: str) -> bool:
+    """True if `acronym` is glossed somewhere in `text`.
+
+    Accepts either form CRAN reviewers accept:
+      * acronym followed by a parenthetical gloss containing lowercase text,
+        e.g. "BLAS (Basic Linear Algebra Subprograms)" or
+        "QR (orthogonal-triangular)";
+      * an expansion followed by the acronym in parentheses, e.g.
+        "Basic Linear Algebra Subprograms (BLAS)", where the initials of the
+        preceding words spell the acronym (small words like "of" optional).
+    """
+    a = re.escape(acronym)
+    q = "['\"`]?"
+    for m in re.finditer(rf"{q}\b{a}\b{q}\s*\(([^)]*)\)", text):
+        if re.search(r"[a-z]", m.group(1)):
+            return True
+    for m in re.finditer(rf"\(\s*{q}{a}{q}\s*\)", text):
+        words = re.findall(r"[A-Za-z][A-Za-z'-]*", text[:m.start()])
+        words = words[-(len(acronym) + 4):]
+        parts = [w for word in words for w in word.split("-") if w]
+        letters = acronym.lower()
+        # walk backwards matching the acronym's letters to word initials
+        i = len(letters) - 1
+        for w in reversed(parts):
+            if i < 0:
+                break
+            if w[0].lower() == letters[i]:
+                i -= 1
+            elif w.lower() not in _ACRONYM_STOPWORDS:
+                break
+        if i < 0:
+            return True
+    return False
+
+
+def _rbuildignore_patterns(path: Path) -> list:
+    """Compiled .Rbuildignore patterns, as R CMD build applies them
+    (Perl regexes, case-insensitive, against paths relative to the root)."""
+    f = path / ".Rbuildignore"
+    if not f.exists():
+        return []
+    pats = []
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            pats.append(re.compile(line, re.IGNORECASE))
+        except re.error:
+            continue
+    return pats
+
+
+# Files R CMD build deletes from the top level of src/ before packing
+_SRC_CLEANED_EXTS = {".o", ".so", ".dylib", ".mod"}
+
+
+def _excluded_by_build(path: Path, f: Path, patterns: list, pkgname: str) -> bool:
+    """True if R CMD build would leave `f` out of the source tarball."""
+    rel = f.relative_to(path)
+    parts = rel.parts
+    if len(parts) == 2 and parts[0] == "src":
+        if f.suffix.lower() in _SRC_CLEANED_EXTS:
+            return True
+        if pkgname and f.name in (f"{pkgname}.dll", f"{pkgname}.a"):
+            return True
+    # a pattern matching the file or any parent directory excludes it
+    for i in range(1, len(parts) + 1):
+        sub = "/".join(parts[:i])
+        if any(p.search(sub) for p in patterns):
+            return True
+    return False
+
+
 def check_description_fields(path: Path, desc: dict) -> list[Finding]:
     """Check DESCRIPTION file for policy violations."""
     findings = []
@@ -1613,7 +1695,8 @@ def check_description_fields(path: Path, desc: dict) -> list[Finding]:
     }
     if description:
         acronyms = set(re.findall(r'\b[A-Z]{2,}\b', description))
-        unexplained = acronyms - common_acronyms
+        unexplained = {a for a in acronyms - common_acronyms
+                       if not _acronym_explained(description, a)}
         if unexplained:
             findings.append(Finding(
                 rule_id="DESC-07", severity="warning",
@@ -3290,11 +3373,15 @@ def check_structure(path: Path, desc: dict) -> list[Finding]:
             message="Create with usethis::use_cran_comments() to document test environments and R CMD check results.",
         ))
 
-    # PLAT-02: Binary files
+    # PLAT-02: Binary files (only those that would reach the tarball)
     binary_exts = {".exe", ".dll", ".so", ".dylib", ".o", ".class"}
+    ignore_patterns = _rbuildignore_patterns(path)
+    pkgname = (desc or {}).get("Package", "")
     for ext in binary_exts:
         for f in path.rglob(f"*{ext}"):
             if ".git" in str(f):
+                continue
+            if _excluded_by_build(path, f, ignore_patterns, pkgname):
                 continue
             findings.append(Finding(
                 rule_id="PLAT-02", severity="error",

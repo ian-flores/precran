@@ -917,6 +917,62 @@ class TestSyntheticChecks:
         rule_ids = [f.rule_id for f in findings]
         assert "DESC-09" in rule_ids
 
+    def _desc07(self, tmp_path, description):
+        pkg = self._make_pkg(tmp_path)
+        desc_text = (
+            "Package: testpkg\n"
+            "Title: A Test Package for Unit Testing\n"
+            "Version: 0.1.0\n"
+            'Authors@R: person("Test", "User", email = "test.user@gmail.com", role = c("aut", "cre", "cph"))\n'
+            f"Description: {description}\n"
+            "License: MIT + file LICENSE\n"
+            "Encoding: UTF-8\n"
+        )
+        (pkg / "DESCRIPTION").write_text(desc_text)
+        desc = check.parse_description(pkg)
+        findings = check.check_description_fields(pkg, desc)
+        return [f for f in findings if f.rule_id == "DESC-07"]
+
+    def test_desc07_unexplained_acronym_flagged(self, tmp_path):
+        """DESC-07: an acronym with no expansion anywhere is flagged."""
+        hits = self._desc07(tmp_path, "Fits models with BLAS and QR.")
+        assert len(hits) == 1
+        assert "BLAS" in hits[0].message and "QR" in hits[0].message
+
+    def test_desc07_acronym_then_expansion_ok(self, tmp_path):
+        """DESC-07: 'BLAS (Basic Linear Algebra Subprograms)' is explained."""
+        hits = self._desc07(
+            tmp_path,
+            "Uses 'BLAS' (Basic Linear Algebra Subprograms) and the\n"
+            "    'LINPACK' (Linear Algebra Package) routines.")
+        assert hits == []
+
+    def test_desc07_expansion_then_acronym_ok(self, tmp_path):
+        """DESC-07: 'Basic Linear Algebra Subprograms (BLAS)' is explained."""
+        hits = self._desc07(
+            tmp_path, "Uses Basic Linear Algebra Subprograms (BLAS) routines.")
+        assert hits == []
+
+    def test_desc07_non_initialism_gloss_ok(self, tmp_path):
+        """DESC-07: a parenthetical gloss counts even if not an initialism,
+        e.g. 'QR (orthogonal-triangular) decomposition'."""
+        hits = self._desc07(
+            tmp_path, "A QR (orthogonal-triangular) decomposition.")
+        assert hits == []
+
+    def test_desc07_only_unexplained_reported(self, tmp_path):
+        """DESC-07: explained acronyms are dropped, unexplained ones kept."""
+        hits = self._desc07(
+            tmp_path,
+            "Uses Basic Linear Algebra Subprograms (BLAS) to fit GLM models.")
+        assert len(hits) == 1
+        assert "GLM" in hits[0].message and "BLAS" not in hits[0].message
+
+    def test_desc07_parenthesised_acronym_alone_not_explained(self, tmp_path):
+        """DESC-07: '(GLM)' with no preceding expansion is not an explanation."""
+        hits = self._desc07(tmp_path, "Fits models (GLM) quickly.")
+        assert len(hits) == 1 and "GLM" in hits[0].message
+
     def test_desc11_no_cre(self, tmp_path):
         """DESC-11: No cre role should be flagged."""
         pkg = self._make_pkg(tmp_path)
@@ -1036,14 +1092,58 @@ class TestSyntheticChecks:
         assert "ENC-03" in rule_ids
 
     def test_structure_binary_file(self, tmp_path):
-        """PLAT-02: Binary files should be flagged."""
+        """PLAT-02: Binary files that ship in the tarball should be flagged.
+        (Object files directly in src/ are deleted by R CMD build; see
+        test_structure_binary_cleaned_by_build_not_flagged.)"""
         pkg = self._make_pkg(tmp_path)
-        (pkg / "src").mkdir()
-        (pkg / "src" / "code.o").write_bytes(b"\x00\x01\x02\x03")
+        (pkg / "inst" / "bin").mkdir(parents=True)
+        (pkg / "inst" / "bin" / "code.o").write_bytes(b"\x00\x01\x02\x03")
         desc = check.parse_description(pkg)
         findings = check.check_structure(pkg, desc)
         rule_ids = [f.rule_id for f in findings]
         assert "PLAT-02" in rule_ids
+
+    def test_structure_binary_cleaned_by_build_not_flagged(self, tmp_path):
+        """PLAT-02: object files directly in src/ are deleted by R CMD build."""
+        pkg = self._make_pkg(tmp_path)
+        (pkg / "src").mkdir()
+        for name in ("code.o", "testpkg.so", "testpkg.dylib", "testpkg.dll"):
+            (pkg / "src" / name).write_bytes(b"\x00\x01")
+        desc = check.parse_description(pkg)
+        findings = check.check_structure(pkg, desc)
+        assert "PLAT-02" not in [f.rule_id for f in findings]
+
+    def test_structure_binary_in_rbuildignore_not_flagged(self, tmp_path):
+        """PLAT-02: binaries excluded by .Rbuildignore never reach the tarball."""
+        pkg = self._make_pkg(tmp_path)
+        (pkg / "tools").mkdir()
+        (pkg / "tools" / "helper.exe").write_bytes(b"MZ")
+        (pkg / "build-cache" / "deep").mkdir(parents=True)
+        (pkg / "build-cache" / "deep" / "lib.so").write_bytes(b"\x7fELF")
+        (pkg / "inst").mkdir()
+        (pkg / "inst" / "Tool.CLASS").write_bytes(b"\xca\xfe")
+        (pkg / ".Rbuildignore").write_text(
+            "^tools/helper\\.exe$\n"
+            "^build-cache$\n"     # directory match excludes its contents
+            "^inst/tool\\.class$\n"  # R matches case-insensitively
+            "\n"
+        )
+        desc = check.parse_description(pkg)
+        findings = check.check_structure(pkg, desc)
+        assert "PLAT-02" not in [f.rule_id for f in findings]
+
+    def test_structure_binary_still_flagged_when_shipped(self, tmp_path):
+        """PLAT-02: binaries that do reach the tarball are still flagged."""
+        pkg = self._make_pkg(tmp_path)
+        (pkg / "src" / "sub").mkdir(parents=True)
+        (pkg / "src" / "sub" / "code.o").write_bytes(b"\x00")   # not top-level src
+        (pkg / "inst").mkdir()
+        (pkg / "inst" / "helper.exe").write_bytes(b"MZ")
+        (pkg / ".Rbuildignore").write_text("^unrelated$\n")
+        desc = check.parse_description(pkg)
+        findings = check.check_structure(pkg, desc)
+        flagged = sorted(f.file for f in findings if f.rule_id == "PLAT-02")
+        assert flagged == ["inst/helper.exe", "src/sub/code.o"]
 
     def test_misc01_no_news(self, tmp_path):
         """MISC-01: Missing NEWS.md should be noted."""

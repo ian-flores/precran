@@ -11,7 +11,7 @@ A Claude Code plugin that helps R package developers survive CRAN submission.
 - `action/check.py` — Python static analyzer covering 154 of the 155 rules (no R dependency)
 - `action.yml` — GitHub Action definition (at the repo root so `uses: ian-flores/precran@v1` resolves)
 - `.claude-plugin/` — plugin manifest and single-plugin marketplace; bump `version` in both on release
-- `tests/` — 331 pytest tests with 3 fixture R packages (clean, problematic, edge-cases)
+- `tests/` — 340 pytest tests with 3 fixture R packages (clean, problematic, edge-cases)
 - `research/` — Mailing list and policy analysis reports (2015 through September 2026) and checker validation
 - `install.sh` — Manual install (non-plugin) into `~/.claude/skills/<name>/SKILL.md`
 
@@ -52,4 +52,4 @@ All four phases are implemented:
 
 Knowledge base sourced from CRAN mailing list rejections and policy changes, 2015 through September 2026.
 Validated against dplyr (large) and glosario (small) — see `research/checker-validation.md`.
-CI runs 331 pytest tests on Python 3.11/3.12, plus a job that runs the action itself, via `.github/workflows/test.yml`.
+CI runs 340 pytest tests on Python 3.11/3.12, plus a job that runs the action itself, via `.github/workflows/test.yml`.

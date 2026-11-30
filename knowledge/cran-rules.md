@@ -72,7 +72,7 @@ Sources: CRAN Repository Policy, CRAN Submission Checklist, CRAN Cookbook (R Con
 - **Severity**: REJECTION
 - **Rule**: Uncommon acronyms in Title or Description must be explained (spelled out at first use).
 - **CRAN says**: "Please always explain all acronyms in the description text."
-- **Detection**: Find uppercase sequences (2+ letters) that aren't common (API, URL, HTTP, SQL, CSV, JSON, XML, HTML, PDF, GUI, CLI, IDE, OS, IO, UI, ID). Flag unexplained ones.
+- **Detection**: Find uppercase sequences (2+ letters) that aren't common (API, URL, HTTP, SQL, CSV, JSON, XML, HTML, PDF, GUI, CLI, IDE, OS, IO, UI, ID). Treat one as explained if it is followed by a parenthetical gloss with lowercase text (`BLAS (Basic Linear Algebra Subprograms)`, `QR (orthogonal-triangular)`) or appears as `(ACRONYM)` after words whose initials spell it (`Basic Linear Algebra Subprograms (BLAS)`). Flag the rest.
 - **Fix**: Add explanation in parentheses at first use, or spell out the acronym.
 - **Files**: `DESCRIPTION`
 - **Since**: Pre-2015 — consistently enforced throughout all studied periods
@@ -783,7 +783,7 @@ Sources: CRAN Repository Policy, CRAN Submission Checklist, CRAN Cookbook (R Con
 
 - **Severity**: REJECTION
 - **Rule**: Source packages must not contain binary executable code. Java .class/.jar files need sources in a `java/` directory.
-- **Detection**: Scan for binary files (`.exe`, `.dll`, `.so`, `.dylib`, `.class`, `.o`).
+- **Detection**: Scan for binary files (`.exe`, `.dll`, `.so`, `.dylib`, `.class`, `.o`) that would reach the tarball. Skip files `R CMD build` drops: anything matching `.Rbuildignore` (Perl regex, case-insensitive, matched against the path or any parent directory), and `*.o`, `*.so`, `*.dylib`, `*.mod`, `<pkg>.dll` and `<pkg>.a` directly in `src/`, which the build's src cleanup deletes.
 - **Fix**: Remove binaries. Include source code. Build from source during installation.
 - **Files**: Entire package
 
