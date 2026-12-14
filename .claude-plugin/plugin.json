@@ -1,7 +1,7 @@
 {
   "name": "precran",
   "version": "1.2.0",
-  "description": "Catch the CRAN policy violations that R CMD check misses. /precran:cran-audit finds them, /precran:cran-fix fixes what it safely can, /precran:cran-respond turns a CRAN rejection email into a fix plan and resubmission comments.",
+  "description": "Catch the CRAN policy violations that R CMD check misses. /precran:cran-audit finds them, /precran:cran-fix fixes what it safely can, /precran:cran-respond turns CRAN review feedback into a fix plan and resubmission comments.",
   "author": {
     "name": "ian-flores"
   },

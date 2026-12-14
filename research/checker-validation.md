@@ -1,4 +1,4 @@
-# precran Checker — Validation Report
+# precran checker — Validation Report
 
 Validation of `action/check.py` against two real R packages: one large CRAN-published package and one small non-CRAN package.
 

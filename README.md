@@ -12,7 +12,7 @@ It knows 155 rules. They come from CRAN's policy, R release notes, and CRAN reje
 
 You can use it in two ways:
 
-- **In Claude Code**, to audit your package, fix problems, or answer a rejection email.
+- **In Claude Code**, to audit your package, fix problems, or respond to CRAN review feedback.
 - **In GitHub Actions**, to check your package on every push.
 
 ## Why you might need this
@@ -46,7 +46,7 @@ Then open Claude Code in your R package folder and use one of these commands:
 |---------|--------------|
 | `/precran:cran-audit` | Looks for problems and lists them by how serious they are. Changes nothing. |
 | `/precran:cran-fix` | Fixes the problems it safely can. Asks you before anything risky. |
-| `/precran:cran-respond` | Paste in a CRAN rejection email. You get a fix for each point and a draft reply. |
+| `/precran:cran-respond` | Paste in review feedback from CRAN. You get a fix for each point and a draft reply. |
 
 If you don't use the plugin system, you can install the commands by hand. They are then called `/cran-audit`, `/cran-fix` and `/cran-respond`.
 
@@ -141,7 +141,7 @@ It never deletes or rewrites anything important without asking.
 
 ## How `/cran-respond` works
 
-Paste in your rejection email. precran will:
+Paste in the review email from CRAN. precran will:
 
 1. Split the email into separate problems.
 2. Match each problem to a rule.

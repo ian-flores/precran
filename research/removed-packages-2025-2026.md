@@ -186,7 +186,7 @@ The R Consortium's r-repositories-wg has an open issue (#8) about archived CRAN 
 
 ## Implications for precran
 
-These findings suggest several areas where the precran tool should check:
+These findings suggest several areas where precran should check:
 
 1. **Internet access handling** - Verify all functions accessing external resources fail gracefully with informative messages (not errors or warnings)
 2. **Dependency health** - Warn if any Imports/Depends packages are at risk of archival (have failing checks)

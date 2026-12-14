@@ -10,7 +10,7 @@
     {
       "name": "precran",
       "source": "./",
-      "description": "Catch the CRAN policy violations that R CMD check misses: audit, auto-fix, and rejection-email response skills backed by 155 CRAN rules (2015 through September 2026).",
+      "description": "Catch the CRAN policy violations that R CMD check misses: audit, auto-fix, and review-response skills backed by 155 CRAN rules (2015 through September 2026).",
       "version": "1.2.0",
       "category": "development"
     }

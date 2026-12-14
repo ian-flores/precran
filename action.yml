@@ -1,5 +1,5 @@
 name: 'precran Check'
-description: 'Static analysis for CRAN submission readiness. Catches CRAN policy issues R CMD check misses.'
+description: 'Static analysis for CRAN submission readiness. Catches CRAN policy issues that R CMD check misses.'
 branding:
   icon: 'check-circle'
   color: 'blue'
